@@ -17,12 +17,30 @@ This is a GameSpice addon, MIT licensed and built with Claude Code. `examples/qu
 
 Server-list sites, chat bots and uptime monitors speak A2S, so all of A2S is implemented, every request and every extra-data field.
 
-## Install
+## What it does
+
+| Feature | State |
+| --- | --- |
+| DQP, the GS query protocol: JSON over UDP and WebSocket | Works, on by default |
+| A2S compatibility for existing server browsers and tooling | Works, off by default |
+| One snapshot behind both protocols, so counts never disagree | Works |
+| Challenge on every query | Works |
+| `info`, `players` and other sections, with `query_player_detail` | Works |
+| Conditional polling (`if_rev`) | Works (DQP only) |
+| Queries from a browser | Works (DQP only) |
+| Your game's own state as a section | Works |
+
+## Install / Getting started
 
 1. Get [Godot 4.7](https://godotengine.org/download).
 2. Either use [GameSpice Bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons, or copy `addons/gs_server_query/`, [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` and [GameSpice Server](https://github.com/gamespice-platform/server)'s `addons/gs_server/` into your project and enable gs-server-query in *Project > Project Settings > Plugins*.
 
 [GameSpice Stats](https://github.com/gamespice-platform/stats) is optional.
+
+```bash
+git clone https://github.com/gamespice-platform/server-query
+cp -r server-query/addons/gs_server_query your-project/addons/   # then enable the plugin; copy gs_core too
+```
 
 ## Use
 
@@ -119,6 +137,13 @@ Only a provider can report the bot count, because the server never sees a bot co
 ## Testing
 
 Import the project once, then run `examples/query_selftest.tscn` headless with Godot. It runs both protocols without a socket and also binds the listeners for real.
+
+## Documentation
+
+- [`docs/a2s.md`](docs/a2s.md): A2S.
+- [`docs/design.md`](docs/design.md): Design.
+- [`docs/exposure.md`](docs/exposure.md): Exposure.
+- [`docs/history.md`](docs/history.md): History.
 
 ## Used by
 
