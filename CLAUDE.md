@@ -27,6 +27,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 | `addons/gs_server_query/source/` | `GSQuerySource`: builds and caches the snapshot; holds the providers |
 | `addons/gs_server_query/dqp/` | `GSQueryProtocol` (header, flags, fragments, gzip), `GSQueryServer` (UDP, and WebSocket for browsers) |
 | `addons/gs_server_query/a2s/` | `GSA2SServer`: A2S, all of it; off by default |
+| `addons/gs_server_query/register/` | `gs_tmc_register.gd`: `sv_register_tmc`, the listing in TMC's server browser; loaded by path by gs-server-deploy and GameSpice Menu's native host; needs `a2s_enabled` |
 | `addons/gs_server_query/stats/` | `GSQueryStats`: the GameSpice Stats bridge; names no `GSStats*` identifier |
 | `examples/query_selftest.tscn` | the suite; `-- --serve` runs it as a real server instead |
 
@@ -68,4 +69,4 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 - Never fabricate a platform id; the game-specific block only for `a2s_app_id` in the published range, and its per-player pair always written when it is on. [a2s](docs/a2s.md)
 - `query_player_detail` governs A2S too; A2S publishes a roster to anyone. [exposure](docs/exposure.md#what-a2s-publishes)
 
-Deliberately not here: a query client (GameSpice Browser, a second implementation on purpose), delta responses, a master-server heartbeat, signing on by default. [design](docs/design.md#deliberately-not-here)
+Deliberately not here: a query client (GameSpice Browser, a second implementation on purpose), delta responses, a master-server heartbeat of its own (TMC's website listing is `register/`, off unless `sv_register_tmc`), signing on by default. [design](docs/design.md#deliberately-not-here)
