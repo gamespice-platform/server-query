@@ -430,6 +430,31 @@ func _test_query_protocol_junk(query: GSQueryServer, address: String, port: int,
 			== GSQueryProtocol.TYPE_PONG)
 
 
+	var zeros := PackedByteArray()
+	zeros.resize(500000)
+	var bomb := GSQueryProtocol.build(
+		GSQueryProtocol.TYPE_RESULT, 7, cookie,
+		zeros.compress(FileAccess.COMPRESSION_GZIP), GSQueryProtocol.FLAG_GZIP
+	)[0]
+	var refused := GSQueryProtocol.parse_request(bomb)
+	_check("a compressed response is refused before it is inflated",
+		bomb.size() <= GSQueryProtocol.MAX_REQUEST_BYTES
+		and not refused.ok and refused.error.code == GSError.CODE_INVALID)
+
+	# Their own address: each query spends rate allowance that later checks on `address` need.
+	var odd_address := "203.0.113.201"
+	var odd_cookie := query.challenge.issue(odd_address, port)
+	var bad_rev := 0
+	for value: Variant in [[], {}, null]:
+		var odd := query.handle_datagram(GSQueryProtocol.build_request(
+			GSQueryProtocol.TYPE_QUERY, 8, odd_cookie, {"if_rev": value}
+		), odd_address, port)
+		var got := GSQueryProtocol.reassemble(odd)
+		if got.ok and (got.value as Dictionary).has("sections"):
+			bad_rev += 1
+	_check("a non-numeric if_rev is answered as if absent", bad_rev == 3)
+
+
 func _test_query_protocol_fragments(cookie: int) -> void:
 	# Fragmentation and compression, round-tripped without a socket.
 	var big := {"filler": []}

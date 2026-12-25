@@ -102,8 +102,7 @@ static func parse(data: PackedByteArray) -> GSResult:
 		out["body"] = {}
 		return GSResult.success(out)
 
-	var text := payload.get_string_from_utf8()
-	var parsed: Variant = JSON.parse_string(text)
+	var parsed: Variant = json_or_null(payload.get_string_from_utf8())
 
 	if parsed == null or typeof(parsed) != TYPE_DICTIONARY:
 		# Not fatal for the caller: the raw payload is still there. A body that is
@@ -114,6 +113,20 @@ static func parse(data: PackedByteArray) -> GSResult:
 
 	out["body"] = parsed as Dictionary
 	return GSResult.success(out)
+
+
+## [method parse] for a listening socket. A response type is refused before anything is inflated:
+## only responses may be gzipped, so a spoofed one would buy a megabyte of work with a kilobyte.
+static func parse_request(data: PackedByteArray) -> GSResult:
+	if looks_like_dqp(data) and data.decode_u8(4) & 0x80:
+		return GSResult.fail(GSError.CODE_INVALID, "That is a response, not a request.")
+	return parse(data)
+
+
+## [method JSON.parse_string] without its engine error: bad JSON from a stranger is not a server fault.
+static func json_or_null(text: String) -> Variant:
+	var json := JSON.new()
+	return json.data if json.parse(text) == OK else null
 
 
 ## Validates a parsed packet as a request a server should act on.

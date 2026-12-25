@@ -225,7 +225,7 @@ func handle_datagram(
 		_refused += 1
 		return none
 
-	var parsed := GSQueryProtocol.parse(data)
+	var parsed := GSQueryProtocol.parse_request(data)
 	if not parsed.ok:
 		return none
 
@@ -313,7 +313,9 @@ func _build_body(request: Dictionary, sections: PackedStringArray) -> Dictionary
 	# Conditional query. A tracker that already holds this revision gets told so
 	# and nothing else — the difference between a few dozen bytes and a few
 	# kilobytes, multiplied by every server in a list and every refresh.
-	var if_rev := int(request.get("if_rev", 0))
+	var raw: Variant = request.get("if_rev", 0)
+	# int() of an array, object or null is a script error, and this value is a stranger's.
+	var if_rev := int(raw) if raw is int or raw is float else 0
 	if if_rev > 0 and if_rev == snap.rev:
 		_unchanged += 1
 		return source.sign(snap.to_unchanged_dict())
@@ -451,7 +453,7 @@ func _answer_websocket(client: Dictionary, text: String) -> void:
 	var request: Dictionary = {}
 
 	if text.strip_edges() != "":
-		var parsed: Variant = JSON.parse_string(text)
+		var parsed: Variant = GSQueryProtocol.json_or_null(text)
 		if parsed == null or typeof(parsed) != TYPE_DICTIONARY:
 			_send_websocket(client, {
 				"code": GSError.CODE_PARSE, "error": "Send a JSON object."
