@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # History
 
 Bugs found by running, not by reading. All parsed clean; each is easy to reintroduce.

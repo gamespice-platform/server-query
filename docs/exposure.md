@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Exposure
 
 A query responder is a UDP service anyone on the internet can talk to without a connection. This is what keeps that safe and cheap.

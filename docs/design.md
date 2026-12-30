@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Design
 
 Where this addon sits, how it attaches to a server, and what a snapshot contains. The listening side (sockets, the challenge, the cache) is [exposure.md](exposure.md); A2S's wire rules are [a2s.md](a2s.md).

@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # A2S
 
 All of it, and the two parts deliberately missing. The challenge and the shared socket are in [exposure.md](exposure.md).
