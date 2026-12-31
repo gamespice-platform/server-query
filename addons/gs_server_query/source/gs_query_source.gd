@@ -1,6 +1,6 @@
 @tool
 class_name GSQuerySource
-extends Node
+extends GSSimQuerySource
 
 ## Builds the snapshot both query protocols answer from, and caches it.
 ## The cache is a security control: rebuilding at most once per [member GSServerConfig.query_cache_sec]
@@ -30,6 +30,7 @@ var app_url: String = ""
 ## Registered providers, in registration order.
 var _providers: Array[Object] = []
 
+var _snapshot_type: Script = GSQuerySnapshot
 var _snapshot: GSQuerySnapshot = null
 var _built_ms: int = 0
 var _rev: int = 0
@@ -88,19 +89,6 @@ func provider_names() -> PackedStringArray:
 
 
 ## The current snapshot, rebuilding it if the cache has expired.
-func snapshot(force: bool = false) -> GSQuerySnapshot:
-	var now := Time.get_ticks_msec()
-	var cache_ms := int(maxf(0.0, _config().query_cache_sec) * 1000.0)
-
-	if not force and _snapshot != null and now - _built_ms < cache_ms:
-		return _snapshot
-
-	_snapshot = _build()
-	_built_ms = now
-	snapshot_rebuilt.emit(_snapshot)
-	return _snapshot
-
-
 ## Drops the cache, so the next query rebuilds.
 ## Drops the snapshot rather than zeroing the build time, which would stay "fresh" early in the process.
 func invalidate() -> void:
@@ -109,72 +97,6 @@ func invalidate() -> void:
 
 func revision() -> int:
 	return _rev
-
-
-## Counts one answered query, for the stats section's server counters.
-## Forwarded because this is the figure that goes out on the wire; listeners count their own.
-func note_query() -> void:
-	if stats != null and is_instance_valid(stats):
-		stats.note_query()
-
-
-func _build() -> GSQuerySnapshot:
-	var snap := GSQuerySnapshot.new()
-
-	snap.info = _build_info()
-	snap.players = _build_players(snap)
-	snap.rules = _build_rules()
-	snap.teams = _build_teams()
-	snap.rotation = _build_rotation()
-	snap.perf = _build_perf()
-	snap.build = _build_build()
-
-	if stats != null and is_instance_valid(stats):
-		snap.stats = stats.build_stats(snap)
-		snap.player_stats = stats.build_player_stats(snap)
-
-	for provider in _providers:
-		# Each provider is isolated and a freed one skipped, so one bad module cannot kill the listener.
-		if provider == null or not is_instance_valid(provider):
-			continue
-		GSQueryProvider.contribute_to(provider, snap)
-
-	_stamp_revision(snap)
-	return snap
-
-
-## Assigns the revision, bumping it only when something meaningful changed.
-## Volatile fields (uptime, timers) are left out of the hash, or conditional polling would never save a byte.
-func _stamp_revision(snap: GSQuerySnapshot) -> void:
-	var stable_info := snap.info.duplicate(true)
-	stable_info.erase("uptime")
-
-	var stable_players: Array = []
-	for entry in snap.players:
-		var player: Dictionary = (entry as Dictionary).duplicate(true)
-		player.erase("duration")
-		player.erase("ping")
-		stable_players.append(player)
-
-	# perf is absent by name because all of it differs on every rebuild (GSQuerySnapshot.VOLATILE_SECTIONS).
-	var etag := GSHash.sha256_text(JSON.stringify({
-		"info": stable_info,
-		"players": stable_players,
-		"rules": snap.rules,
-		"game": snap.game,
-		"teams": snap.teams,
-		"rotation": snap.rotation,
-		"build": snap.build,
-		"stats": snap.stats,
-		"player_stats": snap.player_stats,
-	}))
-
-	if etag != _last_etag:
-		_rev += 1
-		_last_etag = etag
-
-	snap.rev = _rev
-	snap.etag = etag
 
 
 func _build_info() -> Dictionary:
@@ -279,79 +201,6 @@ func _apply_console_info(info: Dictionary, config: GSServerConfig, console: Vari
 			if console.get_string("sv_password", "") != "" else "public"
 
 
-func _build_players(snap: GSQuerySnapshot) -> Array:
-	var config := _config()
-	var detail := player_detail()
-
-	if detail == DETAIL_NONE or detail == DETAIL_COUNT:
-		return []
-
-	if server == null:
-		return []
-
-	var out: Array = []
-	var limit := maxi(1, config.query_max_players_listed)
-
-	for session in server.playing_sessions():
-		if out.size() >= limit:
-			snap.mark_truncated(GSQuerySnapshot.SECTION_PLAYERS)
-			break
-
-		var entry := {
-			"name": session.display_name,
-			"score": session.score,
-			"duration": session.connected_seconds(),
-		}
-
-		if detail == DETAIL_FULL:
-			entry["userid"] = session.userid
-			entry["ping"] = session.ping_ms
-			entry["bot"] = false
-			entry["state"] = session.state_name().to_lower()
-			# Never the account uid: a public response must not let anyone correlate players across servers.
-
-		out.append(entry)
-
-	return out
-
-
-func _build_rules() -> Dictionary:
-	var config := _config()
-	if not config.query_rules or server == null or server.console == null:
-		return {}
-
-	var console := server.console
-	var out := {}
-
-	for name in console.cvar_names():
-		var cvar := console.find_cvar(name)
-		if cvar == null:
-			continue
-		if not _rule_visible(cvar, config):
-			continue
-		out[name] = cvar.get_string()
-
-	return out
-
-
-## Whether a cvar may appear in a query response.
-## Protected cvars are refused even when [member GSServerConfig.query_extra_rules] names them.
-static func _rule_visible(cvar: GSConVar, config: GSServerConfig) -> bool:
-	if cvar.has_flag(GSConVar.FLAG_PROTECTED):
-		return false
-	if cvar.has_flag(GSConVar.FLAG_HIDDEN):
-		return false
-
-	if config.query_extra_rules.has(cvar.name):
-		return true
-
-	# Source publishes FCVAR_NOTIFY in A2S_RULES; these two flags are the same idea
-	# — a variable whose value changes how the game plays, which is what somebody
-	# deciding whether to join wants to know.
-	return cvar.has_flag(GSConVar.FLAG_NOTIFY) \
-		or cvar.has_flag(GSConVar.FLAG_REPLICATED)
-
-
 ## Sides and their sizes, read from a team roster if the project has one.
 ## Duck-typed: naming a missing class_name would fail to parse and stop the server answering queries.
 ## A provider may replace this by writing [code]teams[/code] into the game section.
@@ -436,32 +285,6 @@ func _build_build() -> Dictionary:
 		"debug": OS.is_debug_build(),
 		"headless": GSPlatform.is_headless(),
 	}
-
-
-## Adds an HMAC over the response body when a shared secret is configured.
-## Same shape as the backbone's integration requests (timestamp, nonce, signature).
-## Off unless [member GSServerConfig.query_secret] is set.
-func sign(body: Dictionary) -> Dictionary:
-	var secret := _config().query_secret
-	if secret == "":
-		return body
-
-	var stamped := body.duplicate(true)
-	var ts := int(Time.get_unix_time_from_system())
-	var nonce := GSHash.random_hex(8)
-
-	# Signed over the body with the auth block absent, so a verifier reproduces it
-	# by removing the same block. Signing a canonicalisation the server then does
-	# not send is the mistake GameSpice Cloud made and shipped.
-	var payload := "%d.%s.%s" % [ts, nonce, JSON.stringify(stamped)]
-
-	stamped["auth"] = {
-		"ts": ts,
-		"nonce": nonce,
-		"sig": GSHash.hmac_sha256_hex(secret, payload),
-	}
-
-	return stamped
 
 
 ## The player policy in force, preferring the live cvar over the boot config.

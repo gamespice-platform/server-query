@@ -1,5 +1,5 @@
 class_name GSQuerySnapshot
-extends RefCounted
+extends GSSimQuerySnapshot
 
 ## What the server looks like from outside, at one moment.
 ## Both query protocols read only this, so a game contributes its state once and they cannot disagree.
@@ -125,41 +125,6 @@ func bot_count() -> int:
 
 ## The DQP response body, carrying only the sections that were asked for.
 ## Unknown section names are reported in [code]unknown[/code], not ignored.
-func to_dict(sections: PackedStringArray = PackedStringArray()) -> Dictionary:
-	var wanted := sections
-	if wanted.is_empty():
-		wanted = PackedStringArray([SECTION_INFO])
-
-	var out := {
-		"rev": rev,
-		"etag": etag,
-		"ts": built_at,
-		"sections": {},
-	}
-
-	var unknown := PackedStringArray()
-	var body: Dictionary = out["sections"]
-
-	for name in wanted:
-		if not has_section(name):
-			unknown.append(name)
-			continue
-		body[name] = section(name)
-
-	if not unknown.is_empty():
-		out["unknown"] = Array(unknown)
-
-	if not truncated.is_empty():
-		out["truncated"] = Array(truncated)
-
-	return out
-
-
-## The body sent when a querier already holds this revision.
-func to_unchanged_dict() -> Dictionary:
-	return {"rev": rev, "etag": etag, "ts": built_at, "unchanged": true}
-
-
 ## Everything, for `query_status` and for a bug report.
 func to_full_dict() -> Dictionary:
 	return to_dict(PackedStringArray(ALL_SECTIONS))

@@ -23,32 +23,7 @@ var _last_full_sweep_ms: int = -SWEEP_INTERVAL_MS
 
 
 func allow(key: Variant, cost: float = 1.0) -> bool:
-	if not _buckets.has(key) and _buckets.size() >= max_tracked:
-		_sweep_refilled()
-
-		if _buckets.size() >= max_tracked:
-			_overflowed += 1
-			return super.allow(OVERFLOW_KEY, cost)
-
-	return super.allow(key, cost)
-
-
-## Drops every bucket that has refilled. Lossless: see the class description.
-func _sweep_refilled() -> void:
-	var now := Time.get_ticks_msec()
-	if now - _last_full_sweep_ms < SWEEP_INTERVAL_MS:
-		return
-	_last_full_sweep_ms = now
-
-	var dead: Array = []
-	for key: Variant in _buckets:
-		var entry: Array = _buckets[key]
-		var elapsed := float(now - int(entry[1])) / 1000.0
-		if float(entry[0]) + elapsed * rate >= burst - 0.001:
-			dead.append(key)
-
-	for key: Variant in dead:
-		_buckets.erase(key)
+	return GSSimQueryAdmission.allow(self, key, cost)
 
 
 ## How many times an address was sent to the shared bucket because the table was full.
