@@ -341,7 +341,7 @@ func _test_query_protocol() -> void:
 	var replies := query.handle_datagram(unchallenged, address, port)
 	_check("an unchallenged query gets a challenge", replies.size() == 1)
 
-	var challenge_packet := GSQueryProtocol.parse(replies[0])
+	var challenge_packet: GSResult = GSQueryProtocol.parse(replies[0])
 	_check("challenge parses", challenge_packet.ok)
 	var cookie := int((challenge_packet.value as Dictionary)["challenge"])
 	_check("challenge is not zero", cookie != 0)
@@ -436,7 +436,7 @@ func _test_query_protocol_junk(query: GSQueryServer, address: String, port: int,
 		GSQueryProtocol.TYPE_RESULT, 7, cookie,
 		zeros.compress(FileAccess.COMPRESSION_GZIP), GSQueryProtocol.FLAG_GZIP
 	)[0]
-	var refused := GSQueryProtocol.parse_request(bomb)
+	var refused: GSResult = GSQueryProtocol.parse_request(bomb)
 	_check("a compressed response is refused before it is inflated",
 		bomb.size() <= GSQueryProtocol.MAX_REQUEST_BYTES
 		and not refused.ok and refused.error.code == GSError.CODE_INVALID)
