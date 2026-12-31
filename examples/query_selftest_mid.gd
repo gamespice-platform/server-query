@@ -136,10 +136,6 @@ func _test_a2s_queries(query: GSQueryServer, address: String, port: int, cookie:
 				GSQueryProtocol.TYPE_CHALLENGE_REQUEST, 1, 0
 			), address, port
 		).is_empty())
-	_check("A2S's version is the running game's, not the framework constant",
-		GSA2SServer.a2s_version({"version": "0.1.0", "game_version": "0.1.14"}) == "0.1.14")
-	_check("with no game running, A2S's version is the server's",
-		GSA2SServer.a2s_version({"version": "0.1.0", "game_version": ""}) == "0.1.0")
 	_done()
 
 

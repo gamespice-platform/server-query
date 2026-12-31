@@ -232,9 +232,3 @@ func describe_lines() -> PackedStringArray:
 	out.append("edf         %s" % ", ".join(Array(edf)))
 
 	return out
-
-
-## The version string A2S carries: the game's when one is running, the server's otherwise.
-static func a2s_version(info: Dictionary) -> String:
-	var game_version := str(info.get("game_version", ""))
-	return game_version if game_version != "" else str(info.get("version", ""))
