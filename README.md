@@ -2,6 +2,8 @@
 
 Lets a game server answer "who is on you, what are you running, and is it worth joining". It speaks two protocols from one snapshot, so they never disagree about the player count.
 
+Requires Godot 4.7+.
+
 This is a GameSpice addon, MIT licensed and built with Claude Code. `examples/query_selftest.tscn` runs headless and exercises both protocols. The query port is live on the servers of the games in [Zee's Games](https://zeesgames.com), which are all built on GameSpice addons. Bug reports go to the [issue tracker](https://github.com/gamespice-platform/server-query/issues).
 
 | | **DQP** (the GS query protocol) | **A2S** |
@@ -32,7 +34,7 @@ Server-list sites, chat bots and uptime monitors speak A2S, so all of A2S is imp
 
 ## Install / Getting started
 
-1. Get [Godot 4.7](https://godotengine.org/download).
+1. Get [Godot 4.7+](https://godotengine.org/download).
 2. Either use [GameSpice Bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons, or copy `addons/gs_server_query/`, [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` and [GameSpice Server](https://github.com/gamespice-platform/server)'s `addons/gs_server/` into your project and enable gs-server-query in *Project > Project Settings > Plugins*.
 
 [GameSpice Stats](https://github.com/gamespice-platform/stats) is optional.
