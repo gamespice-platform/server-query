@@ -115,6 +115,7 @@ func contribute_game(values: Dictionary) -> void:
 		game[key] = values[key]
 
 
+# hot-script: rules for a server query or a report. Per-tick work here: WRITE IT IN RUST.
 func player_count() -> int:
 	return int(info.get("players", 0))
 

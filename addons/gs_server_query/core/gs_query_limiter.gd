@@ -22,6 +22,7 @@ var _overflowed: int = 0
 var _last_full_sweep_ms: int = -SWEEP_INTERVAL_MS
 
 
+# hot-script: hook asked only for a subclass that overrides it. Per-tick work here: WRITE IT IN RUST.
 func allow(key: Variant, cost: float = 1.0) -> bool:
 	return GSSimQueryAdmission.allow(self, key, cost)
 
