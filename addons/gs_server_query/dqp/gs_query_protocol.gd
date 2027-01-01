@@ -76,7 +76,7 @@ static func reassemble(fragments: Array) -> GSResult:
 	if fragments.is_empty():
 		return GSResult.fail(GSError.CODE_PARSE, "No fragments.")
 
-	var first := parse(fragments[0] as PackedByteArray)
+	var first: GSResult = parse(fragments[0] as PackedByteArray)
 	if not first.ok:
 		return first
 

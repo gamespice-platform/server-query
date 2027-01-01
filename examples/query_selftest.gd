@@ -239,12 +239,12 @@ func _test_query() -> void:
 	# The revision must not move when nothing did, or conditional polling — the
 	# whole point of it — never saves a byte. Uptime advances between these two
 	# rebuilds, which is exactly the field that must not count as a change.
-	var rev_before := source.snapshot(true).rev
-	var rev_again := source.snapshot(true).rev
+	var rev_before: int = source.snapshot(true).rev
+	var rev_again: int = source.snapshot(true).rev
 	_check("revision stable when nothing changed", rev_before == rev_again)
 
 	_run("hostname \"Renamed For The Test\"")
-	var rev_after := source.snapshot(true).rev
+	var rev_after: int = source.snapshot(true).rev
 	_check("revision moves when something changed", rev_after > rev_again)
 	_check("live cvar beats the boot config",
 		str(source.snapshot(true).info.get("name", "")) == "Renamed For The Test")
@@ -599,7 +599,7 @@ func _test_sections() -> void:
 
 	# Asking for a section by name is what a querier does, and an unknown one
 	# must be reported rather than dropped.
-	var body := snap.to_dict(PackedStringArray(["perf", "build", "nonsense"]))
+	var body: Dictionary = snap.to_dict(PackedStringArray(["perf", "build", "nonsense"]))
 	var sections: Dictionary = body["sections"]
 	_check("a requested section is returned", sections.has("perf"))
 	_check("an unrequested section is not", not sections.has("players"))
@@ -610,17 +610,17 @@ func _test_sections() -> void:
 	# hash including it would mint a new revision every single second.
 	_check("perf is declared volatile",
 		GSQuerySnapshot.is_volatile(GSQuerySnapshot.SECTION_PERF))
-	var rev_one := source.snapshot(true).rev
-	var rev_two := source.snapshot(true).rev
+	var rev_one: int = source.snapshot(true).rev
+	var rev_two: int = source.snapshot(true).rev
 	_check("the revision survives two rebuilds with perf in them", rev_one == rev_two)
 
 	# ...and the sections that are NOT volatile must still move it, or a tracker
 	# polling with if_rev never learns that a score changed.
-	var before := source.snapshot(true).rev
+	var before: int = source.snapshot(true).rev
 	var probe := SectionProbe.new()
 	source.add_provider(probe)
 	probe.round_number = 7
-	var after := source.snapshot(true).rev
+	var after: int = source.snapshot(true).rev
 	_check("a provider's contribution moves the revision", after > before)
 	_check("the game section carries it",
 		int(source.snapshot(true).game.get("round", 0)) == 7)
