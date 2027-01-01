@@ -67,7 +67,7 @@ static func build_request(
 	var flags := FLAG_ACCEPT_GZIP if accept_gzip else 0
 	# A request never fragments — build() would happily do it, but a server that
 	# reassembled requests would be holding attacker-controlled state.
-	return build(type, txn, challenge, payload, flags)[0]
+	return GSSimQueryProtocol.build(type, txn, challenge, payload, flags)[0]
 
 
 ## Reassembles a complete response from its datagrams, in any order, and returns the parsed body.
@@ -76,7 +76,7 @@ static func reassemble(fragments: Array) -> GSResult:
 	if fragments.is_empty():
 		return GSResult.fail(GSError.CODE_PARSE, "No fragments.")
 
-	var first: GSResult = parse(fragments[0] as PackedByteArray)
+	var first: GSResult = GSSimQueryProtocol.parse(fragments[0] as PackedByteArray)
 	if not first.ok:
 		return first
 
@@ -95,7 +95,7 @@ static func reassemble(fragments: Array) -> GSResult:
 		# only whole once every fragment is in place, so gunzipping one on its own
 		# would fail. parse() is used for the header only.
 		var data: PackedByteArray = datagram
-		if not looks_like_dqp(data):
+		if not GSSimQueryProtocol.looks_like_dqp(data):
 			continue
 		if int(data.decode_u32(10)) != response_id:
 			continue
