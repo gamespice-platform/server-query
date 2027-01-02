@@ -4,10 +4,12 @@ extends Node
 
 ## The A2S query protocol, so existing server trackers can see this server.
 ## For compatibility: trackers speak only A2S. Off by default ([member GSServerConfig.a2s_enabled]).
-## Every request is challenged, [code]A2S_INFO[/code] included, against reflection. See [GSQueryChallenge].
+## Every request that reads the server is challenged, [code]A2S_INFO[/code] included, against reflection; the
+## deprecated ping is answered without one. See [GSQueryChallenge].
 
 const CHANNEL := "a2s"
 const SERVICE := &"gs_a2s_server"
+
 
 ## Single-packet header: int32 -1.
 const HEADER_SINGLE := 0xFFFFFFFF

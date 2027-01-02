@@ -498,6 +498,13 @@ func _test_query_protocol_fragments(cookie: int) -> void:
 	_check("a missing fragment is a failure, not a partial body",
 		not GSQueryProtocol.reassemble(missing).ok)
 
+	var stray := fragments.duplicate()
+	var moved: PackedByteArray = (stray[1] as PackedByteArray).duplicate()
+	moved.encode_u16(16, 5000)
+	stray[1] = moved
+	_check("a fragment numbered past the count is left out",
+		not GSQueryProtocol.reassemble(stray).ok)
+
 	var gzipped := GSQueryProtocol.encode_body(big, true)
 	_check("a large body compresses when gzip is accepted",
 		int(gzipped[1]) & GSQueryProtocol.FLAG_GZIP)
@@ -566,6 +573,12 @@ func _test_query_protocol_limits(query: GSQueryServer, address: String, port: in
 	var fresh_allowed := shed.allow("198.18.1.1")
 	_check("a full table sheds refilled buckets before sharing one",
 		fresh_allowed and shed.overflowed() == 0 and shed.tracked_count() <= 8)
+
+	var register: GDScript = load("res://addons/gs_server_query/register/gs_tmc_register.gd")
+	_check("the listing secret goes over https, or stays on this machine",
+		register.is_private_site("https://example.test") and register.is_private_site("http://localhost:3000")
+		and not register.is_private_site("http://example.test")
+		and not register.is_private_site("http://127.0.0.1@example.test"))
 
 	# Turning it off stops answers without closing the socket, so it can be turned
 	# back on without the port moving under whatever was polling it.
