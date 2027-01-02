@@ -29,10 +29,32 @@ var _heartbeat_ms := 60000
 var _backoff_ms := 0
 var _busy := false
 var _warned_a2s := false
+var _warned_site := false
 ## A server with a game catalogue is not listed before a game is loaded. A native build has none: clear this.
 var needs_game := true
 ## The map to report when the server's catalogue names none.
 var map_name := ""
+
+
+## Whether a secret may be sent to [param site]: over HTTPS, or to this machine.
+static func is_private_site(site: String) -> bool:
+	var url := site.to_lower()
+
+	if url.begins_with("https://"):
+		return true
+
+	if not url.begins_with("http://"):
+		return false
+
+	var host := url.trim_prefix("http://").get_slice("/", 0)
+	if host.contains("@"):
+		return false
+
+	if host.begins_with("["):
+		return host.begins_with("[::1]")
+
+	host = host.get_slice(":", 0)
+	return host == "localhost" or (host.begins_with("127.") and host.is_valid_ip_address())
 
 
 ## A registration client under [param owner] for [param server], idle until the cvar is on.
@@ -94,6 +116,12 @@ func _tick() -> void:
 
 func _register() -> void:
 	var cfg := _server.config
+
+	if not is_private_site(_site):
+		if not _warned_site:
+			_warned_site = true
+			GSLog.warn(CHANNEL, "sv_register_tmc needs an https site: the listing's secret is sent to it", {"site": _site})
+		return
 
 	if not cfg.a2s_enabled:
 		if not _warned_a2s:

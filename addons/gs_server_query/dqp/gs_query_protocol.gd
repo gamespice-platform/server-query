@@ -99,7 +99,7 @@ static func reassemble(fragments: Array) -> GSResult:
 			continue
 		if int(data.decode_u32(10)) != response_id:
 			continue
-		if int(data.decode_u16(14)) != total:
+		if int(data.decode_u16(14)) != total or int(data.decode_u16(16)) >= total:
 			continue
 
 		flags = data.decode_u8(5)
